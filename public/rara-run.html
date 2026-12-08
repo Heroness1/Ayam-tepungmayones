@@ -1084,6 +1084,65 @@ function setAudioEnabled(enabled){
   rainGain.gain.setTargetAtTime(enabled ? .13 : 0, now, .35);
 }
 
+
+let introMusicTimer = null;
+let introMusicActive = false;
+
+function playIntroNote(frequency, startAt, duration, volume){
+  if(!audioContext || !audioEnabled) return;
+  const osc = audioContext.createOscillator();
+  const overtone = audioContext.createOscillator();
+  const mix = audioContext.createGain();
+  const envelope = audioContext.createGain();
+  osc.type = "sine";
+  overtone.type = "triangle";
+  osc.frequency.setValueAtTime(frequency, startAt);
+  overtone.frequency.setValueAtTime(frequency * 2.01, startAt);
+  mix.gain.value = .16;
+  envelope.gain.setValueAtTime(.0001, startAt);
+  envelope.gain.linearRampToValueAtTime(volume, startAt + .035);
+  envelope.gain.exponentialRampToValueAtTime(.0001, startAt + duration);
+  osc.connect(mix);
+  overtone.connect(mix);
+  mix.connect(envelope);
+  envelope.connect(audioContext.destination);
+  osc.start(startAt);
+  overtone.start(startAt);
+  osc.stop(startAt + duration + .03);
+  overtone.stop(startAt + duration + .03);
+}
+
+function startIntroMusic(){
+  if(!audioContext || !audioEnabled || introMusicActive || running) return;
+  introMusicActive = true;
+
+  // A gentle, original rainy-night piano-like motif.
+  const melody = [
+    [523.25,0,.62],[659.25,.72,.62],[783.99,1.44,.9],
+    [659.25,2.52,.62],[587.33,3.24,.62],[523.25,3.96,1.05],
+    [440,5.16,.7],[523.25,5.98,1.15]
+  ];
+  const phraseLength = 7.55;
+
+  const playPhrase = () => {
+    if(!introMusicActive || !audioEnabled || running || !audioContext) return;
+    const base = audioContext.currentTime + .08;
+    melody.forEach(([frequency, offset, duration], index) => {
+      playIntroNote(frequency, base + offset, duration, index === 2 || index === 7 ? .055 : .038);
+    });
+    introMusicTimer = setTimeout(playPhrase, phraseLength * 1000);
+  };
+  playPhrase();
+}
+
+function stopIntroMusic(){
+  introMusicActive = false;
+  if(introMusicTimer){
+    clearTimeout(introMusicTimer);
+    introMusicTimer = null;
+  }
+}
+
 function playSfx(kind){
   if(!audioEnabled || !audioContext || audioContext.state !== "running") return;
   const now = audioContext.currentTime;
@@ -1111,10 +1170,13 @@ function playSfx(kind){
 }
 
 audioButton.addEventListener("click", async () => {
+  const wasInitialized = !!audioContext;
   initAudio();
   if(!audioContext) return;
   try{ await audioContext.resume(); }catch(_){}
-  setAudioEnabled(!audioEnabled);
+  setAudioEnabled(wasInitialized ? !audioEnabled : true);
+  if(audioEnabled && !running) startIntroMusic();
+  else stopIntroMusic();
 });
 
 
@@ -1390,6 +1452,7 @@ function startGame(){
   initAudio();
   if(audioContext && audioContext.state === "suspended") audioContext.resume().catch(()=>{});
   setAudioEnabled(audioEnabled);
+  stopIntroMusic();
 
   score = 0;
 
@@ -4135,6 +4198,8 @@ function endGame(){
 
   running =
     false;
+
+  if(audioEnabled) startIntroMusic();
 
   const final =
     Math.floor(score);
