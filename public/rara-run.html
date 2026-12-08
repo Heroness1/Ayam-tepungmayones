@@ -708,6 +708,27 @@ canvas{
 }
 
 
+
+.audio-toggle{
+  position:fixed;
+  top:max(18px,env(safe-area-inset-top));
+  left:68px;
+  z-index:20;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  color:#fff;
+  background:rgba(8,6,20,.58);
+  border:1px solid rgba(145,110,255,.32);
+  box-shadow:0 0 18px rgba(110,60,255,.18),inset 0 0 12px rgba(255,255,255,.05);
+  backdrop-filter:blur(14px);
+  font-size:17px;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.audio-toggle:active{transform:scale(.9)}
+
 /* =========================================================
    ANIMATIONS
 ========================================================= */
@@ -868,6 +889,9 @@ canvas{
 </div>
 
 
+
+<button id="audioToggle" class="audio-toggle" type="button" aria-label="Matikan suara" title="Suara">🔊</button>
+
 <!-- =====================================================
      START
 ===================================================== -->
@@ -997,6 +1021,101 @@ const newBestEl =
 
 const touchHint =
   document.getElementById("touchHint");
+
+
+
+/* =========================================================
+   AUDIO: GENTLE RAIN + ARCADE SFX
+   Audio starts after the player's first tap (browser policy).
+========================================================= */
+let audioContext = null;
+let rainSource = null;
+let rainGain = null;
+let audioEnabled = true;
+
+const audioButton = document.getElementById("audioToggle");
+
+function initAudio(){
+  if(audioContext) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return;
+  audioContext = new AudioCtx();
+
+  // Continuous, soft rain made from filtered noise (no external file).
+  const length = audioContext.sampleRate * 3;
+  const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for(let i = 0; i < length; i++){
+    const white = Math.random() * 2 - 1;
+    last = last * .985 + white * .015;
+    data[i] = white * .62 + last * .9;
+  }
+  rainSource = audioContext.createBufferSource();
+  rainSource.buffer = buffer;
+  rainSource.loop = true;
+
+  const highPass = audioContext.createBiquadFilter();
+  highPass.type = "highpass";
+  highPass.frequency.value = 170;
+  const lowPass = audioContext.createBiquadFilter();
+  lowPass.type = "lowpass";
+  lowPass.frequency.value = 1450;
+  lowPass.Q.value = .35;
+
+  rainGain = audioContext.createGain();
+  rainGain.gain.value = 0;
+  rainSource.connect(highPass);
+  highPass.connect(lowPass);
+  lowPass.connect(rainGain);
+  rainGain.connect(audioContext.destination);
+  rainSource.start();
+}
+
+function setAudioEnabled(enabled){
+  audioEnabled = enabled;
+  if(audioButton){
+    audioButton.textContent = enabled ? "🔊" : "🔇";
+    audioButton.setAttribute("aria-label", enabled ? "Matikan suara" : "Nyalakan suara");
+  }
+  if(!audioContext) return;
+  const now = audioContext.currentTime;
+  rainGain.gain.cancelScheduledValues(now);
+  rainGain.gain.setTargetAtTime(enabled ? .13 : 0, now, .35);
+}
+
+function playSfx(kind){
+  if(!audioEnabled || !audioContext || audioContext.state !== "running") return;
+  const now = audioContext.currentTime;
+  const osc = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const settings = {
+    jump: [460, 760, .13, "sine"],
+    dash: [190, 920, .19, "triangle"],
+    collect: [720, 1120, .16, "sine"],
+    land: [125, 75, .10, "sine"],
+    hit: [220, 48, .34, "sawtooth"]
+  }[kind];
+  if(!settings) return;
+  const [from, to, duration, wave] = settings;
+  osc.type = wave;
+  osc.frequency.setValueAtTime(from, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), now + duration);
+  gain.gain.setValueAtTime(.0001, now);
+  gain.gain.exponentialRampToValueAtTime(kind === "hit" ? .16 : .085, now + .012);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(audioContext.destination);
+  osc.start(now);
+  osc.stop(now + duration + .02);
+}
+
+audioButton.addEventListener("click", async () => {
+  initAudio();
+  if(!audioContext) return;
+  try{ await audioContext.resume(); }catch(_){}
+  setAudioEnabled(!audioEnabled);
+});
 
 
 /* =========================================================
@@ -1268,6 +1387,10 @@ bestEl.textContent =
 
 function startGame(){
 
+  initAudio();
+  if(audioContext && audioContext.state === "suspended") audioContext.resume().catch(()=>{});
+  setAudioEnabled(audioEnabled);
+
   score = 0;
 
   speed = 5.0;
@@ -1419,6 +1542,8 @@ function action(){
 
 function jump(){
 
+  playSfx("jump");
+
   /*
    * ANTICIPATION
    */
@@ -1481,6 +1606,8 @@ function performDash(){
   ){
     return;
   }
+
+  playSfx("dash");
 
   player.dash =
     28;
@@ -2144,6 +2271,8 @@ function update(dt){
       player.landing =
         1;
 
+      playSfx("land");
+
       player.squashX =
         1.27;
 
@@ -2552,6 +2681,8 @@ function update(dt){
 
       score +=
         100;
+
+      playSfx("collect");
 
       burst(
         s.x,
@@ -3999,6 +4130,8 @@ function drawParticles(){
 ========================================================= */
 
 function endGame(){
+
+  playSfx("hit");
 
   running =
     false;
