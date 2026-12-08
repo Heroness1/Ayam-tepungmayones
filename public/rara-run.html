@@ -1298,6 +1298,10 @@ let running = false;
 
 let score = 0;
 
+// Every two collected coins trigger a three-second invincible Hyper Mode.
+let coinsTowardHyper = 0;
+let hyperModeTimer = 0;
+
 let best =
   Number(
     localStorage.getItem(
@@ -1574,6 +1578,8 @@ function startGame(){
   stopIntroMusic();
 
   score = 0;
+  coinsTowardHyper = 0;
+  hyperModeTimer = 0;
 
   speed = 5.0;
 
@@ -2092,6 +2098,9 @@ function loop(time){
 ========================================================= */
 
 function update(dt){
+
+  // Hyper Mode lasts exactly three seconds after each pair of coins.
+  hyperModeTimer = Math.max(0, hyperModeTimer - dt);
 
   /* =====================================================
      SCORE
@@ -2828,7 +2837,7 @@ function update(dt){
   }
 
   function handleImpact(obj, centerX, centerY, scoreBonus, isJet = false) {
-    if (player.dash > 0) {
+    if (player.dash > 0 || hyperModeTimer > 0) {
       burst(centerX, centerY, isJet ? 35 : 25);
       shockwave(centerX, centerY, isJet ? 40 : 25);
       cameraShake = isJet ? 10 : 7;
@@ -2924,6 +2933,18 @@ function update(dt){
 
       score +=
         100;
+
+      coinsTowardHyper += 1;
+      if (coinsTowardHyper >= 2) {
+        coinsTowardHyper = 0;
+        hyperModeTimer = 3;
+        cameraShake = 9;
+        flash = 0.28;
+        burst(player.x + player.width / 2, player.y + player.height / 2, 34);
+        shockwave(player.x + player.width / 2, player.y + player.height / 2, 48);
+        vibrate([35, 35, 90, 35, 140]);
+        playSfx("dash");
+      }
 
       playSfx("collect");
 
@@ -3237,6 +3258,7 @@ function draw(){
   ===================================================== */
 
   drawPlayer();
+  drawHyperMode();
 
 
   /* =====================================================
@@ -4267,15 +4289,12 @@ function drawPlayer(){
    * Dash glow
    */
 
-  if(
-    player.dash > 0
-  ){
+  if(player.dash > 0 || hyperModeTimer > 0){
 
-    ctx.shadowBlur =
-      30;
-
-    ctx.shadowColor =
-      "rgba(130,100,255,.9)";
+    ctx.shadowBlur = hyperModeTimer > 0 ? 34 : 30;
+    ctx.shadowColor = hyperModeTimer > 0
+      ? (Math.sin(worldTime * 24) > 0 ? "#5cf5ff" : "#ff4cde")
+      : "rgba(130,100,255,.9)";
 
   }
 
@@ -4446,6 +4465,58 @@ function drawPlayer(){
 
   ctx.restore();
 
+}
+
+
+/* =========================================================
+   HYPER MODE HUD
+========================================================= */
+
+function drawHyperMode(){
+  if (hyperModeTimer <= 0) return;
+
+  const pulse = 0.88 + Math.sin(worldTime * 18) * 0.12;
+  const progress = hyperModeTimer / 3;
+
+  ctx.save();
+  ctx.globalAlpha = pulse;
+
+  // Electric aura around Rara while invincible.
+  const cx = player.x + player.width / 2;
+  const cy = player.y + player.height / 2;
+  const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 58);
+  aura.addColorStop(0, "rgba(90,245,255,.26)");
+  aura.addColorStop(.55, "rgba(190,85,255,.16)");
+  aura.addColorStop(1, "rgba(255,50,220,0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 16px system-ui, sans-serif";
+  ctx.lineJoin = "round";
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = "#53efff";
+  ctx.strokeStyle = "#ff4cde";
+  ctx.lineWidth = 4;
+  ctx.strokeText("HYPER MODE!", W / 2, H * .19);
+  ctx.fillStyle = "#efffff";
+  ctx.fillText("HYPER MODE!", W / 2, H * .19);
+
+  // Three-second countdown bar.
+  const barWidth = Math.min(190, W * .58);
+  const barX = (W - barWidth) / 2;
+  const barY = H * .19 + 17;
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = "#64efff";
+  ctx.fillStyle = "rgba(255,255,255,.18)";
+  ctx.fillRect(barX, barY, barWidth, 4);
+  ctx.fillStyle = "#72f5ff";
+  ctx.fillRect(barX, barY, barWidth * progress, 4);
+
+  ctx.restore();
 }
 
 
