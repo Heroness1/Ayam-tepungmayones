@@ -729,6 +729,86 @@ canvas{
 }
 .audio-toggle:active{transform:scale(.9)}
 
+
+/* CINEMATIC OPENING */
+.cinematic{
+  position:absolute; inset:0; z-index:40; overflow:hidden;
+  display:grid; place-items:center; isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 52%,rgba(94,53,180,.38),transparent 48%),
+    linear-gradient(145deg,#03020b 0%,#100824 48%,#03030b 100%);
+  animation:cinemaFadeIn .45s ease both;
+}
+.cinematic::before{
+  content:""; position:absolute; inset:-30%;
+  background:repeating-linear-gradient(108deg,transparent 0 42px,rgba(165,207,255,.16) 43px,transparent 45px 90px);
+  transform:translateX(-12%) rotate(8deg);
+  animation:cinemaRain .7s linear infinite;
+  opacity:.55;
+}
+.cinematic::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse,transparent 22%,rgba(0,0,0,.82) 100%);
+}
+.cinema-flash{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:#d9f5ff; opacity:0;
+  animation:cinemaFlash 4.2s ease-out both;
+}
+.cinema-beam{
+  position:absolute; width:150vw; height:2px; z-index:1;
+  background:linear-gradient(90deg,transparent,#62eaff,#fff,#ff55e8,transparent);
+  box-shadow:0 0 18px #61eaff,0 0 55px #a04dff;
+  transform:rotate(-18deg) scaleX(0);
+  animation:cinemaBeam 1.2s .8s ease-out forwards;
+}
+.cinema-content{
+  position:relative; z-index:3; text-align:center; width:100%;
+  padding:24px; transform:translateY(18px) scale(.72);
+  opacity:0; animation:cinemaTitle 1.05s .75s cubic-bezier(.16,1,.3,1) forwards;
+}
+.cinema-kicker{
+  font:700 10px/1.4 system-ui,sans-serif; letter-spacing:.65em;
+  color:#a9eaff; text-transform:uppercase; margin-bottom:18px;
+  text-shadow:0 0 14px #55cfff;
+}
+.cinema-title{
+  position:relative; display:inline-block; white-space:nowrap;
+  font:900 clamp(48px,13vw,104px)/.9 system-ui,sans-serif;
+  font-style:italic; letter-spacing:-.09em;
+  color:#fff;
+  -webkit-text-stroke:1px rgba(255,255,255,.7);
+  text-shadow:0 0 5px #fff,0 0 16px #76eaff,0 0 36px #6e62ff,0 0 76px #ff3fd8;
+  animation:cinemaPulse .8s 1.5s ease-in-out infinite alternate;
+}
+.cinema-title::before,.cinema-title::after{
+  content:attr(data-text); position:absolute; inset:0; pointer-events:none;
+}
+.cinema-title::before{color:#55efff;transform:translate(-3px,1px);clip-path:inset(0 0 58% 0);opacity:.8;animation:cinemaGlitch .22s steps(2) 1.6s 5;}
+.cinema-title::after{color:#ff54d9;transform:translate(3px,-1px);clip-path:inset(55% 0 0 0);opacity:.8;animation:cinemaGlitch .19s steps(2) 1.7s 6 reverse;}
+.cinema-sub{
+  margin-top:24px; color:rgba(255,255,255,.7);
+  font:600 9px system-ui,sans-serif; letter-spacing:.5em;
+  opacity:0; animation:cinemaSub .6s 2s ease forwards;
+}
+.cinema-skip{
+  position:absolute; z-index:4; right:22px; bottom:max(24px,env(safe-area-inset-bottom));
+  padding:10px 14px; border:1px solid rgba(180,210,255,.35); border-radius:30px;
+  color:rgba(255,255,255,.8); background:rgba(12,8,28,.55);
+  font:700 9px system-ui,sans-serif; letter-spacing:.25em;
+}
+.cinematic.exit{animation:cinemaExit .7s ease forwards;pointer-events:none}
+@keyframes cinemaFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes cinemaRain{to{transform:translate(12%,18%) rotate(8deg)}}
+@keyframes cinemaFlash{0%,17%,27%,100%{opacity:0}19%{opacity:.85}21%{opacity:0}25%{opacity:.45}}
+@keyframes cinemaBeam{0%{transform:rotate(-18deg) scaleX(0)}45%{transform:rotate(-18deg) scaleX(1)}100%{transform:rotate(-18deg) scaleX(0) translateX(40%)}}
+@keyframes cinemaTitle{0%{opacity:0;transform:translateY(35px) scale(.72);filter:blur(12px)}65%{opacity:1;transform:translateY(-4px) scale(1.06);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cinemaPulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@keyframes cinemaGlitch{0%,100%{transform:translate(0)}25%{transform:translate(5px,-2px)}50%{transform:translate(-4px,2px)}75%{transform:translate(3px,1px)}}
+@keyframes cinemaSub{to{opacity:1}}
+@keyframes cinemaExit{to{opacity:0;transform:scale(1.08);visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.cinematic::before,.cinema-flash,.cinema-beam,.cinema-title,.cinema-title::before,.cinema-title::after{animation:none}.cinema-content{opacity:1;transform:none}}
+
 /* =========================================================
    ANIMATIONS
 ========================================================= */
@@ -892,6 +972,18 @@ canvas{
 
 <button id="audioToggle" class="audio-toggle" type="button" aria-label="Matikan suara" title="Suara">🔊</button>
 
+<div id="cinematicIntro" class="cinematic" aria-label="Rara Run cinematic intro">
+  <div class="cinema-flash"></div>
+  <div class="cinema-beam"></div>
+  <div class="cinema-content">
+    <div class="cinema-kicker">A little adventure begins</div>
+    <div class="cinema-title" data-text="RARA, RUN!">RARA, RUN!</div>
+    <div class="cinema-sub">THE NIGHT IS YOURS</div>
+  </div>
+  <button id="skipCinematic" class="cinema-skip" type="button">SKIP INTRO ↗</button>
+</div>
+
+
 <!-- =====================================================
      START
 ===================================================== -->
@@ -1032,6 +1124,18 @@ let audioContext = null;
 let rainSource = null;
 let rainGain = null;
 let audioEnabled = true;
+
+const cinematicIntro = document.getElementById("cinematicIntro");
+const skipCinematic = document.getElementById("skipCinematic");
+let cinematicTimer = null;
+
+function finishCinematic(){
+  if(!cinematicIntro || cinematicIntro.classList.contains("exit")) return;
+  if(cinematicTimer) clearTimeout(cinematicTimer);
+  cinematicIntro.classList.add("exit");
+  startScreen.classList.remove("hidden");
+  setTimeout(() => cinematicIntro.remove(), 750);
+}
 
 const audioButton = document.getElementById("audioToggle");
 
@@ -1416,6 +1520,13 @@ function createBuildings(){
 
 }
 
+
+/* =========================================================
+   CINEMATIC INTRO
+========================================================= */
+startScreen.classList.add("hidden");
+skipCinematic.addEventListener("click", finishCinematic);
+cinematicTimer = setTimeout(finishCinematic, 4700);
 
 /* =========================================================
    INITIAL
