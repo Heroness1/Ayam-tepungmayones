@@ -3806,75 +3806,82 @@ function drawGround(){
 
 function drawCollectibles(){
 
-  stars.forEach(
-    s => {
+  stars.forEach(s => {
+    const pulse = 1 + Math.sin(worldTime * 5 + s.phase) * .08;
+    const spin = Math.sin(worldTime * 2.2 + s.phase) * .10;
+    const radius = 16;
 
-      const pulse =
-        1 +
-        Math.sin(
-          worldTime * 5 +
-          s.phase
-        ) * .18;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.scale(pulse * (1 - Math.abs(spin) * .22), pulse);
 
-      ctx.save();
+    // Warm golden halo, like a shiny rupiah keepsake coin.
+    ctx.shadowBlur = 22;
+    ctx.shadowColor = "rgba(255,190,65,.9)";
 
-      ctx.translate(
-        s.x,
-        s.y
-      );
+    const rim = ctx.createRadialGradient(-6, -8, 2, 0, 0, radius + 3);
+    rim.addColorStop(0, "#fff4bd");
+    rim.addColorStop(.48, "#f7c85b");
+    rim.addColorStop(.78, "#b87924");
+    rim.addColorStop(1, "#ffe6a0");
 
-      ctx.rotate(
-        worldTime * 2 +
-        s.phase
-      );
+    ctx.fillStyle = rim;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
 
-      ctx.scale(
-        pulse,
-        pulse
-      );
+    // Raised double rim.
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff0b0";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 2, 0, Math.PI * 2);
+    ctx.stroke();
 
-      ctx.shadowBlur =
-        22;
+    const face = ctx.createRadialGradient(-4, -6, 1, 0, 0, radius - 4);
+    face.addColorStop(0, "#fffbe8");
+    face.addColorStop(.58, "#e7e0c9");
+    face.addColorStop(1, "#aaa18b");
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 4, 0, Math.PI * 2);
+    ctx.fill();
 
-      ctx.shadowColor =
-        "#9c6cff";
+    ctx.strokeStyle = "rgba(125,91,43,.75)";
+    ctx.lineWidth = .8;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 5.2, 0, Math.PI * 2);
+    ctx.stroke();
 
-      ctx.fillStyle =
-        "#e8dcff";
+    // Rupiah-inspired lettering; a playful game token, not legal tender.
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#76501f";
+    ctx.shadowColor = "rgba(255,255,255,.8)";
+    ctx.shadowBlur = 2;
+    ctx.font = "900 7px system-ui, sans-serif";
+    ctx.fillText("RP", 0, -4);
 
+    ctx.shadowBlur = 0;
+    ctx.font = "900 8px system-ui, sans-serif";
+    ctx.fillText("1.000", 0, 4);
+
+    // Tiny engraved dots and a bright specular glint.
+    ctx.fillStyle = "#9a7137";
+    [-9, 9].forEach(x => {
       ctx.beginPath();
-
-      ctx.moveTo(
-        0,
-        -7
-      );
-
-      ctx.lineTo(
-        4,
-        0
-      );
-
-      ctx.lineTo(
-        0,
-        7
-      );
-
-      ctx.lineTo(
-        -4,
-        0
-      );
-
-      ctx.closePath();
-
+      ctx.arc(x, 0, 1, 0, Math.PI * 2);
       ctx.fill();
+    });
+    ctx.fillStyle = "rgba(255,255,255,.82)";
+    ctx.beginPath();
+    ctx.ellipse(-7, -9, 4, 1.5, -.6, 0, Math.PI * 2);
+    ctx.fill();
 
-      ctx.restore();
-
-    }
-  );
+    ctx.restore();
+  });
 
 }
-
 
 /* =========================================================
    OBSTACLES
