@@ -2101,6 +2101,8 @@ function update(dt){
 
   // Hyper Mode lasts exactly three seconds after each pair of coins.
   hyperModeTimer = Math.max(0, hyperModeTimer - dt);
+  // Flash-like burst: the world rushes past Rara at more than double speed.
+  const hyperSpeedBoost = hyperModeTimer > 0 ? 2.15 : 1;
 
   /* =====================================================
      SCORE
@@ -2109,6 +2111,7 @@ function update(dt){
   score +=
     dt *
     speed *
+    hyperSpeedBoost *
     8;
 
   /* =====================================================
@@ -2578,6 +2581,7 @@ function update(dt){
     player.runPhase +=
       dt *
       speed *
+      hyperSpeedBoost *
       2.6;
 
   }
@@ -2709,7 +2713,8 @@ function update(dt){
     speed *
     60 *
     dt *
-    multiplier;
+    multiplier *
+    hyperSpeedBoost;
 
 
   obstacles.forEach(
@@ -3052,6 +3057,7 @@ function update(dt){
 
       s.x -=
         speed *
+        hyperSpeedBoost *
         80 *
         dt;
 
